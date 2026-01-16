@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>نموذج طقم الأسنان التفاعلي</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #f0f0f0; font-family: sans-serif; }
+        #instructions {
+            position: absolute; top: 10px; right: 10px;
+            background: rgba(255,255,255,0.8); padding: 15px;
+            border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<div id="instructions">
+    <b>التحكم اليدوي:</b><br>
+    - تدوير: زر الماوس الأيسر<br>
+    - تكبير/تصغير: عجلة الماوس<br>
+    - تحريك: زر الماوس الأيمن
+</div>
+
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+</script>
+
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // 1. إعداد المشهد
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf5f5f5);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 2, 10);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // 2. إضاءة قوية (مثل عيادة الأسنان)
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.5);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+    dirLight.position.set(5, 5, 5);
+    scene.add(dirLight);
+
+    const fullDenture = new THREE.Group();
+
+    // 3. دالة إنشاء اللثة (Gums)
+    function createGums(isUpper) {
+        const geometry = new THREE.TorusGeometry(3, 0.8, 16, 100, Math.PI);
+        const material = new THREE.MeshStandardMaterial({ 
+            color: 0xff6b81, // لون لثة وردي واقعي
+            roughness: 0.3
+        });
+        const gums = new THREE.Mesh(geometry, material);
+        gums.rotation.x = Math.PI / 2;
+        gums.scale.set(1, 1.2, 0.5);
+        gums.position.y = isUpper ? 0.5 : -0.5;
+        if (!isUpper) gums.rotation.z = Math.PI;
+        return gums;
+    }
+
+    // 4. دالة إنشاء الأسنان (Teeth)
+    function createTeeth(group, isUpper) {
+        const toothGeo = new THREE.CapsuleGeometry(0.25, 0.4, 4, 8);
+        const toothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1 });
+
+        for (let i = -8; i <= 8; i++) {
+            if (i === 0) continue;
+            const tooth = new THREE.Mesh(toothGeo, toothMat);
+            const angle = (i / 10) * Math.PI / 2;
+            const radius = 3;
+            
+            tooth.position.x = Math.sin(angle) * radius;
+            tooth.position.z = Math.cos(angle) * radius - 1.5;
+            tooth.position.y = isUpper ? 0.2 : -0.2;
+            
+            tooth.rotation.x = isUpper ? 0 : Math.PI;
+            group.add(tooth);
+        }
+    }
+
+    // إضافة اللثة العلوية والسفلية
+    fullDenture.add(createGums(true));
+    fullDenture.add(createGums(false));
+    
+    // إضافة الأسنان
+    createTeeth(fullDenture, true);
+    createTeeth(fullDenture, false);
+
+    scene.add(fullDenture);
+
+    // 5. أدوات التحكم (هنا التوقف عن الحركة التلقائية)
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; // نعومة في التوقف
+    controls.autoRotate = false;   // تعطيل الدوران التلقائي
+
+    // 6. تشغيل العرض
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update(); // يسمح لك بالتحكم بالماوس
+        renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+</script>
+</body>
+</html>
